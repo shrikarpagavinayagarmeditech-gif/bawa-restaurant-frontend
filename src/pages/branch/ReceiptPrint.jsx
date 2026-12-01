@@ -76,8 +76,8 @@ export default function ReceiptPrint({ receipt }) {
             <tr>
               <th style={{ textAlign: "left", width: "48%" }}>Item</th>
               <th style={{ textAlign: "center", width: "13%" }}>Qty</th>
-              <th style={{ textAlign: "right", width: "19%" }}>Rate</th>
-              <th style={{ textAlign: "right", width: "20%" }}>Amount</th>
+              <th style={{ textAlign: "right", width: "15%" }}>Rate</th>
+              <th style={{ textAlign: "right", width: "16%" }}>Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -86,12 +86,12 @@ export default function ReceiptPrint({ receipt }) {
               const price = Number(item.price || 0);
               return (
                 <tr key={item.id || `${item.name || "item"}-${index}`}>
-                  <td style={{ padding: "3px 2px 3px 0", overflowWrap: "anywhere" }}>
+                  <td style={{ padding: "2px 2px 2px 0", overflowWrap: "anywhere" }}>
                     {item.name || "Food Item"}
                   </td>
-                  <td style={{ textAlign: "center", padding: "3px 0" }}>{quantity}</td>
-                  <td style={{ textAlign: "right", padding: "3px 0" }}>{price.toFixed(2)}</td>
-                  <td style={{ textAlign: "right", padding: "3px 0" }}>
+                  <td style={{ textAlign: "center", padding: "2px 0" }}>{quantity}</td>
+                  <td style={{ textAlign: "right", padding: "2px 0" }}>{price.toFixed(2)}</td>
+                  <td style={{ textAlign: "right", padding: "2px 0" }}>
                     {(price * quantity).toFixed(2)}
                   </td>
                 </tr>
