@@ -11,73 +11,69 @@ const signedRoundOff = (value) => {
   return money(0);
 };
 
+function ReceiptRow({ label, value, bold = false }) {
+  return (
+    <div className={`receipt-row${bold ? " receipt-row-bold" : ""}`}>
+      <span>{label}</span>
+      <span>{value}</span>
+    </div>
+  );
+}
+
 export default function ReceiptPrint({ receipt }) {
   if (!receipt) return null;
 
   const branch = receipt.branch || {};
   const items = Array.isArray(receipt.items) ? receipt.items : [];
   const logoSrc = receipt.logoDataUri || LOGO_SRC;
+  const method = String(receipt.paymentMethod || "").toUpperCase();
 
   return (
     <div id="receipt-print-root">
-      <div
-        className="thermal-receipt"
-        style={{
-          width: "72mm",
-          minWidth: "72mm",
-          boxSizing: "border-box",
-          padding: "2mm",
-          background: "#ffffff",
-          color: "#000000",
-          fontFamily: "Arial, sans-serif",
-          fontSize: "11px",
-          lineHeight: 1.35,
-        }}
-      >
-        <div className="receipt-header" style={{ textAlign: "center" }}>
+      <div className="thermal-receipt">
+        <header className="receipt-header">
           {logoSrc ? (
             <img
               className="receipt-logo"
               src={logoSrc}
               alt="Bawa Restaurant"
               crossOrigin="anonymous"
-              style={{
-                display: "block",
-                width: "42mm",
-                maxWidth: "100%",
-                maxHeight: "30mm",
-                objectFit: "contain",
-                margin: "0 auto 5px",
-              }}
             />
           ) : null}
-          <div style={{ fontWeight: 700, fontSize: "14px" }}>
+
+          <div className="receipt-branch-name">
             {branch.name || "BAWA RESTAURANT"}
           </div>
           {branch.address ? <div>{branch.address}</div> : null}
           {branch.phone ? <div>Ph: {branch.phone}</div> : null}
           {branch.gstin ? <div>GSTIN: {branch.gstin}</div> : null}
-        </div>
+        </header>
 
-        <div style={{ textAlign: "center", fontWeight: 700, marginTop: 7 }}>
-          PAYMENT RECEIPT
-        </div>
-        <hr style={{ border: 0, borderTop: "1px dashed #000", margin: "6px 0" }} />
+        <div className="receipt-title">PAYMENT RECEIPT</div>
+        <hr className="receipt-divider" />
 
-        <div>Invoice: {receipt.invoiceNumber || "-"}</div>
-        <div>Date: {receipt.date || "-"}</div>
-        {receipt.serviceMode ? <div>Type: {receipt.serviceMode}</div> : null}
-        {receipt.cashier ? <div>Cashier: {receipt.cashier}</div> : null}
+        <section className="receipt-meta">
+          <div>Invoice: {receipt.invoiceNumber || "-"}</div>
+          <div>Date: {receipt.date || "-"}</div>
+          {receipt.serviceMode ? <div>Type: {receipt.serviceMode}</div> : null}
+          {receipt.cashier ? <div>Cashier: {receipt.cashier}</div> : null}
+        </section>
 
-        <hr style={{ border: 0, borderTop: "1px dashed #000", margin: "6px 0" }} />
+        <hr className="receipt-divider" />
 
-        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
+        <table className="receipt-items">
+          <colgroup>
+            <col className="col-item" />
+            <col className="col-qty" />
+            <col className="col-rate" />
+            <col className="col-amount" />
+          </colgroup>
           <thead>
             <tr>
-              <th style={{ textAlign: "left", width: "48%" }}>Item</th>
-              <th style={{ textAlign: "center", width: "13%" }}>Qty</th>
-              <th style={{ textAlign: "right", width: "15%" }}>Rate</th>
-              <th style={{ textAlign: "right", width: "16%" }}>Amount</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -86,75 +82,65 @@ export default function ReceiptPrint({ receipt }) {
               const price = Number(item.price || 0);
               return (
                 <tr key={item.id || `${item.name || "item"}-${index}`}>
-                  <td style={{ padding: "2px 2px 2px 0", overflowWrap: "anywhere" }}>
-                    {item.name || "Food Item"}
-                  </td>
-                  <td style={{ textAlign: "center", padding: "2px 0" }}>{quantity}</td>
-                  <td style={{ textAlign: "right", padding: "2px 0" }}>{price.toFixed(2)}</td>
-                  <td style={{ textAlign: "right", padding: "2px 0" }}>
-                    {(price * quantity).toFixed(2)}
-                  </td>
+                  <td className="receipt-item-name">{item.name || "Food Item"}</td>
+                  <td className="receipt-qty">{quantity}</td>
+                  <td className="receipt-number">{price.toFixed(2)}</td>
+                  <td className="receipt-number">{(price * quantity).toFixed(2)}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
 
-        <hr style={{ border: 0, borderTop: "1px dashed #000", margin: "6px 0" }} />
+        <hr className="receipt-divider" />
 
-        <div className="receipt-row" style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-          <span>Subtotal</span><span>{money(receipt.subtotal)}</span>
-        </div>
-        {Number(receipt.discountAmount || 0) > 0 ? (
-          <div className="receipt-row" style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-            <span>Discount</span><span>-{money(receipt.discountAmount)}</span>
-          </div>
-        ) : null}
-        <div className="receipt-row" style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-          <span>CGST (2.5%)</span><span>{money(receipt.cgst)}</span>
-        </div>
-        <div className="receipt-row" style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-          <span>SGST (2.5%)</span><span>{money(receipt.sgst)}</span>
-        </div>
-        {receipt.amountBeforeRounding !== undefined ? (
+        <section className="receipt-totals">
+          <ReceiptRow label="Subtotal" value={money(receipt.subtotal)} />
+          {Number(receipt.discountAmount || 0) > 0 ? (
+            <ReceiptRow
+              label="Discount"
+              value={`-${money(receipt.discountAmount)}`}
+            />
+          ) : null}
+          <ReceiptRow label="CGST (2.5%)" value={money(receipt.cgst)} />
+          <ReceiptRow label="SGST (2.5%)" value={money(receipt.sgst)} />
+          {receipt.amountBeforeRounding !== undefined ? (
+            <>
+              <ReceiptRow
+                label="Amount Before Rounding"
+                value={money(receipt.amountBeforeRounding)}
+              />
+              <ReceiptRow
+                label="Round Off"
+                value={signedRoundOff(receipt.roundOff)}
+              />
+            </>
+          ) : null}
+        </section>
+
+        <hr className="receipt-divider" />
+
+        <ReceiptRow
+          label="GRAND TOTAL"
+          value={money(receipt.total)}
+          bold
+        />
+
+        {/* {method ? (
           <>
-            <div className="receipt-row" style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <span>Amount Before Rounding</span><span>{money(receipt.amountBeforeRounding)}</span>
-            </div>
-            <div className="receipt-row" style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <span>Round Off</span><span>{signedRoundOff(receipt.roundOff)}</span>
-            </div>
+            <hr className="receipt-divider" />
+            <div className="receipt-payment-title">Payment: {method}</div>
+            {(method === "CASH" || method === "SPLIT") && (
+              <ReceiptRow label="Cash" value={money(receipt.cashAmount)} />
+            )}
+            {(method === "UPI" || method === "SPLIT") && (
+              <ReceiptRow label="UPI" value={money(receipt.upiAmount)} />
+            )}
           </>
-        ) : null}
+        ) : null} */}
 
-        <hr style={{ border: 0, borderTop: "1px dashed #000", margin: "6px 0" }} />
-        <div
-          className="receipt-grand-total"
-          style={{ display: "flex", justifyContent: "space-between", gap: 8, fontWeight: 700, fontSize: "14px" }}
-        >
-          <span>GRAND TOTAL</span><span>{money(receipt.total)}</span>
-        </div>
-        {receipt.paymentMethod ? (
-          <>
-            <hr style={{ border: 0, borderTop: "1px dashed #000", margin: "6px 0" }} />
-            <div style={{ fontWeight: 700 }}>Payment: {receipt.paymentMethod}</div>
-            {receipt.paymentMethod === "CASH" || receipt.paymentMethod === "SPLIT" ? (
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>Cash</span><span>{money(receipt.cashAmount)}</span>
-              </div>
-            ) : null}
-            {receipt.paymentMethod === "UPI" || receipt.paymentMethod === "SPLIT" ? (
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>UPI</span><span>{money(receipt.upiAmount)}</span>
-              </div>
-            ) : null}
-          </>
-        ) : null}
-
-        <hr style={{ border: 0, borderTop: "1px dashed #000", margin: "6px 0" }} />
-        <div style={{ textAlign: "center", fontWeight: 700, marginTop: 8 }}>
-          Thank you! Visit Again
-        </div>
+        <hr className="receipt-divider" />
+        <footer className="receipt-footer">Thank you! Visit Again</footer>
       </div>
     </div>
   );
