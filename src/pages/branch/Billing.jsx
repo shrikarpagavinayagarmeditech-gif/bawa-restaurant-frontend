@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 // import qz from "qz-tray";
 import api from "../../api/api.js";
+import { getBackendAssetUrl } from "../../config/apiConfig.js";
 
 import {
   getTodayBillingSummary,
@@ -26,7 +27,7 @@ const PRINTER_NAME = "";
 // Receipt paper width in mm (80mm paper -> 72, 58mm paper -> 48)
 const PAPER_WIDTH_MM = 72;
 
-const money = (value) => `₹${Number(value || 0).toFixed(2)}`;
+const money = (value) => `?${Number(value || 0).toFixed(2)}`;
 const rs = (value) => `Rs. ${Number(value || 0).toFixed(2)}`;
 
 // Paisa rounding: rounds the FINAL payable amount to the nearest whole rupee
@@ -45,12 +46,12 @@ const roundToWholeRupee = (amount) => {
   };
 };
 
-// Signed display for the round-off value, e.g. "+₹0.45" / "-₹0.45" / "₹0.00"
+// Signed display for the round-off value, e.g. "+?0.45" / "-?0.45" / "?0.00"
 const formatRoundOff = (value) => {
   const v = Number(value || 0);
-  if (v > 0) return `+₹${v.toFixed(2)}`;
-  if (v < 0) return `-₹${Math.abs(v).toFixed(2)}`;
-  return "₹0.00";
+  if (v > 0) return `+?${v.toFixed(2)}`;
+  if (v < 0) return `-?${Math.abs(v).toFixed(2)}`;
+  return "?0.00";
 };
 
 const formatRoundOffRs = (value) => {
@@ -129,8 +130,6 @@ const getFoodPrice = (item) =>
 // };
 
 
-const API_ORIGIN = "https://bawa.quiltoaiapps.com";
-
 const getFoodImage = (item) => {
   const image =
     item?.imageUrl ||
@@ -139,18 +138,7 @@ const getFoodImage = (item) => {
     item?.foodItem?.image ||
     null;
 
-  if (!image || typeof image !== "string") return null;
-
-  // Preserve embedded images
-  if (/^data:/i.test(image)) return image;
-
-  // Preserve complete external URLs
-  if (/^https?:\/\//i.test(image)) return image;
-
-  // Convert relative upload paths to backend URLs
-  const path = image.replace(/^\/+/, "");
-
-  return `${API_ORIGIN}/${path}`;
+  return getBackendAssetUrl(image);
 };
 
 
@@ -332,7 +320,7 @@ const buildReceiptHtml = (receipt, logoDataUri) => {
 
    <div>Invoice: ${escapeHtml(receipt.invoiceNumber)}</div>
 <div>Date: ${escapeHtml(receipt.date)}</div>
-      
+
       ${hr}
 
       <table style="width:100%;border-collapse:collapse;font-size:12px;">
@@ -353,7 +341,7 @@ const buildReceiptHtml = (receipt, logoDataUri) => {
           ? row("Discount", `-${rs(receipt.discountAmount)}`)
           : ""
       }
-     
+
       ${row("CGST (2.5%)", rs(receipt.cgst))}
       ${row("SGST (2.5%)", rs(receipt.sgst))}
       ${
@@ -366,8 +354,8 @@ const buildReceiptHtml = (receipt, logoDataUri) => {
       ${row("GRAND TOTAL", rs(receipt.total), true)}
       ${hr}
 
-      
-     
+
+
       ${hr}
 
      <div style="text-align:center; white-space:nowrap; font-weight:bold; margin-top:8px;">
@@ -385,6 +373,105 @@ const buildReceiptHtml = (receipt, logoDataUri) => {
 // Receipt Preview paper (screen only).
 // Mirrors the layout of the printed receipt (same sections, 72mm width).
 // It is purely presentational: it never prints, saves or completes a bill.
+// function ReceiptPreviewPaper({ receipt }) {
+//   const branch = receipt.branch || {};
+//   const items = Array.isArray(receipt.items) ? receipt.items : [];
+//   const [logoFailed, setLogoFailed] = useState(false);
+
+//   return (
+//     <div className="receipt-preview-paper" style={{ width: `${PAPER_WIDTH_MM}mm` }}>
+//       <div className="rp-center">
+//         {!logoFailed && (
+//           <img
+//             className="rp-logo"
+//             src={LOGO_SRC}
+//             alt="Logo"
+//             onError={() => setLogoFailed(true)}
+//           />
+//         )}
+//         <div className="rp-name">{branch.name || "BAWA RESTAURANT"}</div>
+//         {branch.address && <div>{branch.address}</div>}
+//         {branch.phone && <div>Ph: {branch.phone}</div>}
+//         {branch.gstin && <div>GSTIN: {branch.gstin}</div>}
+//       </div>
+
+//       <div className="rp-title">PAYMENT RECEIPT</div>
+//       <hr className="rp-hr" />
+
+//       <div>Invoice: {receipt.invoiceNumber}</div>
+//       <div>Date: {receipt.date}</div>
+
+//       <hr className="rp-hr" />
+
+//       <table className="rp-table">
+//         <thead>
+//           <tr>
+//             <th className="rp-left">Item</th>
+//             <th className="rp-mid">Qty</th>
+//             <th className="rp-right">Rate</th>
+//             <th className="rp-right">Amount</th>
+//           </tr>
+//         </thead>
+//         <tbody>
+//           {items.map((item) => (
+//             <tr key={item.id}>
+//               <td className="rp-left rp-item-name">{item.name}</td>
+//               <td className="rp-mid">{item.quantity}</td>
+//               <td className="rp-right">{Number(item.price || 0).toFixed(2)}</td>
+//               <td className="rp-right">
+//                 {(Number(item.price || 0) * Number(item.quantity || 0)).toFixed(2)}
+//               </td>
+//             </tr>
+//           ))}
+//         </tbody>
+//       </table>
+
+//       <hr className="rp-hr" />
+
+//       <div className="rp-row">
+//         <span>Subtotal</span>
+//         <span>{rs(receipt.subtotal)}</span>
+//       </div>
+//       {receipt.discountAmount > 0 && (
+//         <div className="rp-row">
+//           <span>Discount</span>
+//           <span>-{rs(receipt.discountAmount)}</span>
+//         </div>
+//       )}
+//       <div className="rp-row">
+//         <span>CGST (2.5%)</span>
+//         <span>{rs(receipt.cgst)}</span>
+//       </div>
+//       <div className="rp-row">
+//         <span>SGST (2.5%)</span>
+//         <span>{rs(receipt.sgst)}</span>
+//       </div>
+//       <div className="rp-row">
+//         <span>Amount Before Rounding</span>
+//         <span>{rs(receipt.amountBeforeRounding)}</span>
+//       </div>
+//       <div className="rp-row">
+//         <span>Round Off</span>
+//         <span>{formatRoundOffRs(receipt.roundOff)}</span>
+//       </div>
+
+//       <hr className="rp-hr" />
+
+//       <div className="rp-row rp-grand">
+//         <span>GRAND TOTAL</span>
+//         <span>{rs(receipt.total)}</span>
+//       </div>
+
+//       <hr className="rp-hr" />
+
+//       <div className="rp-thanks">Thank you! Visit Again</div>
+//       {/* <div className="rp-tamil">
+//         ஆர்டரின் பெயரில் அணைத்து விசேஷங்களுக்கும் சமைத்து தரப்படும்
+//       </div> */}
+//     </div>
+//   );
+// }
+
 function ReceiptPreviewPaper({ receipt }) {
   const branch = receipt.branch || {};
   const items = Array.isArray(receipt.items) ? receipt.items : [];
@@ -397,7 +484,7 @@ function ReceiptPreviewPaper({ receipt }) {
           <img
             className="rp-logo"
             src={LOGO_SRC}
-            alt="Logo"
+            alt="Bawa Restaurant"
             onError={() => setLogoFailed(true)}
           />
         )}
@@ -410,12 +497,20 @@ function ReceiptPreviewPaper({ receipt }) {
       <div className="rp-title">PAYMENT RECEIPT</div>
       <hr className="rp-hr" />
 
-      <div>Invoice: {receipt.invoiceNumber}</div>
-      <div>Date: {receipt.date}</div>
+      <div className="rp-meta">Invoice: {receipt.invoiceNumber || "-"}</div>
+      <div className="rp-meta">Date: {receipt.date || "-"}</div>
+      {receipt.serviceMode && <div className="rp-meta">Type: {receipt.serviceMode}</div>}
+      {receipt.cashier && <div className="rp-meta">Cashier: {receipt.cashier}</div>}
 
       <hr className="rp-hr" />
 
       <table className="rp-table">
+        <colgroup>
+          <col className="rp-col-item" />
+          <col className="rp-col-qty" />
+          <col className="rp-col-rate" />
+          <col className="rp-col-amount" />
+        </colgroup>
         <thead>
           <tr>
             <th className="rp-left">Item</th>
@@ -425,10 +520,10 @@ function ReceiptPreviewPaper({ receipt }) {
           </tr>
         </thead>
         <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td className="rp-left rp-item-name">{item.name}</td>
-              <td className="rp-mid">{item.quantity}</td>
+          {items.map((item, index) => (
+            <tr key={item.id || `${item.name || "item"}-${index}`}>
+              <td className="rp-left rp-item-name">{item.name || "Food Item"}</td>
+              <td className="rp-mid">{Number(item.quantity || 0)}</td>
               <td className="rp-right">{Number(item.price || 0).toFixed(2)}</td>
               <td className="rp-right">
                 {(Number(item.price || 0) * Number(item.quantity || 0)).toFixed(2)}
@@ -440,46 +535,31 @@ function ReceiptPreviewPaper({ receipt }) {
 
       <hr className="rp-hr" />
 
-      <div className="rp-row">
-        <span>Subtotal</span>
-        <span>{rs(receipt.subtotal)}</span>
-      </div>
-      {receipt.discountAmount > 0 && (
+      <div className="rp-row"><span>Subtotal</span><span>{rs(receipt.subtotal)}</span></div>
+      {Number(receipt.discountAmount || 0) > 0 && (
         <div className="rp-row">
-          <span>Discount</span>
-          <span>-{rs(receipt.discountAmount)}</span>
+          <span>Discount</span><span>-{rs(receipt.discountAmount)}</span>
         </div>
       )}
-      <div className="rp-row">
-        <span>CGST (2.5%)</span>
-        <span>{rs(receipt.cgst)}</span>
-      </div>
-      <div className="rp-row">
-        <span>SGST (2.5%)</span>
-        <span>{rs(receipt.sgst)}</span>
-      </div>
-      <div className="rp-row">
-        <span>Amount Before Rounding</span>
-        <span>{rs(receipt.amountBeforeRounding)}</span>
-      </div>
-      <div className="rp-row">
-        <span>Round Off</span>
-        <span>{formatRoundOffRs(receipt.roundOff)}</span>
-      </div>
+      <div className="rp-row"><span>CGST (2.5%)</span><span>{rs(receipt.cgst)}</span></div>
+      <div className="rp-row"><span>SGST (2.5%)</span><span>{rs(receipt.sgst)}</span></div>
+      {receipt.amountBeforeRounding !== undefined && (
+        <>
+          <div className="rp-row">
+            <span>Amount Before Rounding</span><span>{rs(receipt.amountBeforeRounding)}</span>
+          </div>
+          <div className="rp-row">
+            <span>Round Off</span><span>{formatRoundOffRs(receipt.roundOff)}</span>
+          </div>
+        </>
+      )}
 
       <hr className="rp-hr" />
-
       <div className="rp-row rp-grand">
-        <span>GRAND TOTAL</span>
-        <span>{rs(receipt.total)}</span>
+        <span>GRAND TOTAL</span><span>{rs(receipt.total)}</span>
       </div>
-
       <hr className="rp-hr" />
-
       <div className="rp-thanks">Thank you! Visit Again</div>
-      {/* <div className="rp-tamil">
-        ஆர்டரின் பெயரில் அணைத்து விசேஷங்களுக்கும் சமைத்து தரப்படும்
-      </div> */}
     </div>
   );
 }
@@ -548,7 +628,7 @@ function Billing() {
   }, []);
 
   // Direct print through QZ Tray; falls back to the browser print dialog.
-  
+
 
 
 const printReceipt = async (receipt) => {
@@ -673,7 +753,7 @@ const printReceipt = async (receipt) => {
 
 
   // Print only after a successful completion and a known invoice number.
- 
+
 
   // Print after successful billing, then start a new bill.
   useEffect(() => {
@@ -871,34 +951,44 @@ const printReceipt = async (receipt) => {
 
   // Receipt preview data: built from the live cart and the existing totals.
   // Nothing is saved, completed or printed from here.
-  const previewReceipt = useMemo(
-    () => ({
-      invoiceNumber: "Pending (Preview)",
-      branch: getBranchInfo(user),
-      date: new Date().toLocaleString("en-IN"),
-      items: cart,
-      subtotal,
-      discountAmount,
-      taxableAmount,
-      cgst,
-      sgst,
-      amountBeforeRounding,
-      roundOff,
-      total,
-    }),
-    [
-      cart,
-      user,
-      subtotal,
-      discountAmount,
-      taxableAmount,
-      cgst,
-      sgst,
-      amountBeforeRounding,
-      roundOff,
-      total,
-    ]
-  );
+
+// Receipt preview data: built from the live cart and the existing totals.
+// Nothing is saved, completed or printed from here.
+const previewReceipt = useMemo(
+  () => ({
+    invoiceNumber: "Pending (Preview)",
+    branch: getBranchInfo(user),
+    date: new Date().toLocaleString("en-IN"),
+
+    // Additional receipt details
+    serviceMode,
+    cashier: user?.name || user?.username || "Branch User",
+
+    items: cart,
+    subtotal,
+    discountAmount,
+    taxableAmount,
+    cgst,
+    sgst,
+    amountBeforeRounding,
+    roundOff,
+    total,
+  }),
+  [
+    cart,
+    user,
+    serviceMode,
+    subtotal,
+    discountAmount,
+    taxableAmount,
+    cgst,
+    sgst,
+    amountBeforeRounding,
+    roundOff,
+    total,
+  ]
+);
+
 
   // Add food item
   const addToCart = (item) => {
@@ -1312,8 +1402,6 @@ const printReceipt = async (receipt) => {
 
   return (
     <div className="bawa-pos">
-      {/* Print-only receipt (used only as browser-print fallback) */}
-      <ReceiptPrint receipt={printPayload} />
 
       <header className="pos-header">
         <div className="pos-logo-area">
@@ -1325,22 +1413,22 @@ const printReceipt = async (receipt) => {
         </div>
 
         <div className="pos-header-info">
-          <div className="header-pill">▣ Branch</div>
-          <div className="header-pill">● Active Shift</div>
+          <div className="header-pill">? Branch</div>
+          <div className="header-pill">? Active Shift</div>
 
           {/* <button
             type="button"
             className="held-header-btn"
             onClick={() => setShowHeldBills(true)}
           >
-            ⏸ Held Bills
+            ? Held Bills
             {heldBills.length > 0 && <b>{heldBills.length}</b>}
           </button> */}
         </div>
 
         <div className="pos-header-right">
           <div className="header-search">
-            ⌕
+            ?
             <input
               ref={searchInputRef}
               placeholder="Search dish..."
@@ -1370,9 +1458,9 @@ const printReceipt = async (receipt) => {
         <section className="menu-panel">
           <div className="service-tabs">
             {[
-              ["DINE_IN", "🍽 Dine In"],
-              ["TAKEAWAY", "🛍 Takeaway"],
-              ["ONLINE", "⇄ Online"],
+              ["DINE_IN", "??? Dine In"],
+              ["TAKEAWAY", "??? Takeaway"],
+              ["ONLINE", "? Online"],
             ].map(([value, label]) => (
               <button
                 type="button"
@@ -1386,7 +1474,7 @@ const printReceipt = async (receipt) => {
           </div>
 
           <div className="food-search">
-            <span>⌕</span>
+            <span>?</span>
             <input
               placeholder="Search food item..."
               value={search}
@@ -1394,7 +1482,7 @@ const printReceipt = async (receipt) => {
             />
             {search && (
               <button type="button" onClick={() => setSearch("")}>
-                ×
+                �
               </button>
             )}
           </div>
@@ -1427,7 +1515,7 @@ const printReceipt = async (receipt) => {
           <div className="food-grid">
             {filteredMenu.length === 0 ? (
               <div className="menu-empty">
-                <div>🍽️</div>
+                <div>???</div>
                 <strong>No food items found</strong>
                 <span>
                   {menuItems.length === 0
@@ -1450,7 +1538,7 @@ const printReceipt = async (receipt) => {
                   >
                     <div className="food-card-top">
                       <span>#{String(index + 1).padStart(2, "0")}</span>
-                      <i>●</i>
+                      <i>?</i>
                     </div>
 
                     <div className="food-image">
@@ -1514,7 +1602,7 @@ const printReceipt = async (receipt) => {
                 className="new-bill-btn"
                 onClick={startNewBill}
               >
-                🧾 New Bill
+                ?? New Bill
               </button>
             ) : (
               <button type="button" onClick={clearBill}>
@@ -1526,7 +1614,7 @@ const printReceipt = async (receipt) => {
           <div className="bill-items">
             {cart.length === 0 ? (
               <div className="bill-empty">
-                <div>🛒</div>
+                <div>??</div>
                 <strong>No items added</strong>
                 <span>Select items from the menu to start a new bill.</span>
               </div>
@@ -1543,7 +1631,7 @@ const printReceipt = async (receipt) => {
                       disabled={!!invoiceNumber}
                       onClick={() => removeItem(item.id)}
                     >
-                      ×
+                      �
                     </button>
                   </div>
 
@@ -1554,7 +1642,7 @@ const printReceipt = async (receipt) => {
                         disabled={!!invoiceNumber}
                         onClick={() => decreaseQuantity(item.id)}
                       >
-                        −
+                        -
                       </button>
                       <span>{item.quantity}</span>
                       <button
@@ -1625,7 +1713,7 @@ const printReceipt = async (receipt) => {
               className="settle-button new-bill-action"
               onClick={startNewBill}
             >
-              <span>🧾 Start New Bill</span>
+              <span>?? Start New Bill</span>
             </button>
           ) : (
             <>
@@ -1636,7 +1724,7 @@ const printReceipt = async (receipt) => {
                   disabled={saving || !cart.length}
                   onClick={handleHold}
                 >
-                  ⏸ Hold Bill
+                  ? Hold Bill
                 </button>
               </div> */}
 
@@ -1647,7 +1735,7 @@ const printReceipt = async (receipt) => {
                   className="preview-receipt-button"
                   onClick={() => setShowPreview(true)}
                 >
-                  🧾 Preview Receipt
+                  ?? Preview Receipt
                 </button>
               )}
 
@@ -1688,17 +1776,17 @@ const printReceipt = async (receipt) => {
             <div className="modal-head">
               <div>
                 <h2>Receipt Preview</h2>
-                <p>Preview only — bill is not saved or printed</p>
+                <p>Preview only � bill is not saved or printed</p>
               </div>
               <button type="button" onClick={() => setShowPreview(false)}>
-                ×
+                �
               </button>
             </div>
 
             <div className="receipt-preview-body">
               {cart.length === 0 ? (
                 <div className="receipt-preview-empty">
-                  <div>🛒</div>
+                  <div>??</div>
                   <strong>No items added</strong>
                   <span>Add food items to see the receipt preview.</span>
                 </div>
@@ -1726,7 +1814,7 @@ const printReceipt = async (receipt) => {
                 <p>Complete current bill</p>
               </div>
               <button type="button" onClick={() => setShowPayment(false)}>
-                ×
+                �
               </button>
             </div>
 
@@ -1737,9 +1825,9 @@ const printReceipt = async (receipt) => {
 
             <div className="modal-payment-tabs">
               {[
-                ["CASH", "💵", "Cash"],
-                ["UPI", "📱", "UPI"],
-                ["SPLIT", "⇄", "Split"],
+                ["CASH", "??", "Cash"],
+                ["UPI", "??", "UPI"],
+                ["SPLIT", "?", "Split"],
               ].map(([value, icon, label]) => (
                 <button
                   type="button"
@@ -1757,7 +1845,7 @@ const printReceipt = async (receipt) => {
               <div className="payment-input">
                 <label>Cash Amount</label>
                 <div>
-                  ₹
+                  ?
                   <input
                     autoFocus
                     type="number"
@@ -1774,7 +1862,7 @@ const printReceipt = async (receipt) => {
               <div className="payment-input">
                 <label>UPI Amount</label>
                 <div>
-                  ₹
+                  ?
                   <input
                     autoFocus
                     type="number"
@@ -1834,14 +1922,14 @@ const printReceipt = async (receipt) => {
                 <p>Resume pending bills</p>
               </div>
               <button type="button" onClick={() => setShowHeldBills(false)}>
-                ×
+                �
               </button>
             </div>
 
             <div className="held-list">
               {heldBills.length === 0 ? (
                 <div className="held-empty">
-                  <div>⏸</div>
+                  <div>?</div>
                   <strong>No held bills</strong>
                   <span>Held bills will appear here.</span>
                 </div>
@@ -1886,7 +1974,7 @@ const printReceipt = async (receipt) => {
                           onClick={() => deleteHeldBill(bill)}
                           aria-label="Delete held bill"
                         >
-                          🗑
+                          ??
                         </button>
                       </div>
                     </div>

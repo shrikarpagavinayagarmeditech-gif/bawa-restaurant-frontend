@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
+import { getBackendAssetUrl } from "../../../config/apiConfig.js";
 
 import {
     getFoodItems,
@@ -55,7 +56,7 @@ function FoodItems() {
         try {
             setLoading(true);
 
-            console.log("🍴 LOADING FOOD ITEMS");
+            console.log("?? LOADING FOOD ITEMS");
 
             const [foodResponse, categoryResponse] = await Promise.all([
                 getFoodItems(),
@@ -65,7 +66,7 @@ function FoodItems() {
             const foods = foodResponse?.data || [];
             const categoryData = categoryResponse?.data || [];
 
-            console.log("🍴 Food items:", foods);
+            console.log("?? Food items:", foods);
             console.log("📂 Categories:", categoryData);
 
             setFoodItems(foods);
@@ -81,7 +82,7 @@ function FoodItems() {
                 setOrderChanged(false);
             }
         } catch (error) {
-            console.error("❌ Failed to load food items:", error);
+            console.error("? Failed to load food items:", error);
 
             alert(
                 error.response?.data?.message ||
@@ -129,28 +130,7 @@ function FoodItems() {
     // IMAGE URL
     // =========================================
     const getImageUrl = (image) => {
-        if (!image) return null;
-
-        const serverUrl = "https://bawa.quiltoaiapps.com";
-
-        if (/^https?:\/\//i.test(image)) {
-            try {
-                const url = new URL(image);
-
-                if (
-                    url.hostname === "localhost" ||
-                    url.hostname === "127.0.0.1"
-                ) {
-                    return `${serverUrl}${url.pathname}${url.search}`;
-                }
-
-                return image;
-            } catch {
-                return image;
-            }
-        }
-
-        return `${serverUrl}/${image.replace(/^\/+/, "")}`;
+        return getBackendAssetUrl(image);
     };
 
     // =========================================
@@ -227,7 +207,7 @@ function FoodItems() {
 
             setOrderChanged(false);
         } catch (error) {
-            console.error("❌ Save order error:", error);
+            console.error("? Save order error:", error);
 
             alert(
                 error.response?.data?.message ||
@@ -408,8 +388,8 @@ function FoodItems() {
 
             console.log(
                 editingId
-                    ? "✏️ UPDATING FOOD ITEM"
-                    : "🍴 CREATING FOOD ITEM"
+                ? "?? UPDATING FOOD ITEM"
+                : "?? CREATING FOOD ITEM"
             );
 
             for (const [key, value] of formDataToSend.entries()) {
@@ -459,8 +439,8 @@ function FoodItems() {
                 setOrderChanged(false);
             }
         } catch (error) {
-            console.error("❌ Save food item error:", error);
-            console.error("❌ Server response:", error.response?.data);
+            console.error("? Save food item error:", error);
+            console.error("? Server response:", error.response?.data);
 
             alert(
                 error.response?.data?.message ||
@@ -482,7 +462,7 @@ function FoodItems() {
         if (!confirmed) return;
 
         try {
-            console.log("🗑️ Deactivating food:", food.id);
+            console.log("??? Deactivating food:", food.id);
 
             const response = await deleteFoodItem(food.id);
 
@@ -493,7 +473,7 @@ function FoodItems() {
 
             await loadData();
         } catch (error) {
-            console.error("❌ Delete food item error:", error);
+            console.error("? Delete food item error:", error);
 
             alert(
                 error.response?.data?.message ||
@@ -544,7 +524,7 @@ function FoodItems() {
             {/* SUMMARY CARDS */}
             <div className="food-summary-grid">
                 <div className="food-summary-card">
-                    <div className="food-summary-icon">🍴</div>
+                        <div className="food-summary-icon">??</div>
                     <div>
                         <span>Total Food Items</span>
                         <strong>{totalCount}</strong>
@@ -624,7 +604,7 @@ function FoodItems() {
 
                 {!orderingCategory ? (
                     <div className="food-empty-state">
-                        <div className="food-empty-icon">↕️</div>
+                    <div className="food-empty-icon">??</div>
                         <h3>Select a category</h3>
                         <p>
                             Choose a category above to arrange its food items.
@@ -632,7 +612,7 @@ function FoodItems() {
                     </div>
                 ) : orderedItems.length === 0 ? (
                     <div className="food-empty-state">
-                        <div className="food-empty-icon">🍽️</div>
+                    <div className="food-empty-icon">???</div>
                         <h3>No food items in this category</h3>
                     </div>
                 ) : (
@@ -657,7 +637,7 @@ function FoodItems() {
                                     />
                                 ) : (
                                     <div className="food-image-placeholder">
-                                        🍴
+                        ??
                                     </div>
                                 )}
 
@@ -705,7 +685,7 @@ function FoodItems() {
             {/* FILTER SECTION */}
             <div className="food-filter-card">
                 <div className="food-search-box">
-                    <span>🔍</span>
+                            <span>??</span>
                     <input
                         type="text"
                         placeholder="Search food name, category..."
@@ -758,7 +738,7 @@ function FoodItems() {
 
                 {filteredFoodItems.length === 0 ? (
                     <div className="food-empty-state">
-                        <div className="food-empty-icon">🍽️</div>
+                        <div className="food-empty-icon">???</div>
                         <h3>No food items found</h3>
                         <p>Try changing your search or filters.</p>
                     </div>
@@ -795,7 +775,7 @@ function FoodItems() {
                                                         />
                                                     ) : (
                                                         <div className="food-image-placeholder">
-                                                            🍴
+                                        ??
                                                         </div>
                                                     )}
 
@@ -829,11 +809,11 @@ function FoodItems() {
                                             <td>
                                                 {food.active ? (
                                                     <span className="food-status active">
-                                                        ● Active
+                                        ? Active
                                                     </span>
                                                 ) : (
                                                     <span className="food-status inactive">
-                                                        ● Inactive
+                                        ? Inactive
                                                     </span>
                                                 )}
                                             </td>
